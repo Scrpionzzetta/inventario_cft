@@ -1,0 +1,14 @@
+{
+  "name": "inventario-cocina",
+  "version": "1.0.0",
+  "description": "Sistema de inventario para cocina (unidades y granel)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.8",
+    "express": "^4.19.2",
+    "mongoose": "^8.3.1"
+  }
+}

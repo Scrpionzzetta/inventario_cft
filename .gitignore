@@ -1,0 +1,15 @@
+# Archivos de entorno y credenciales (Seguridad)
+.env
+.env.local
+
+# Dependencias (Se instalan automáticamente en Render)
+node_modules/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Logs de ejecuciones de Node
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

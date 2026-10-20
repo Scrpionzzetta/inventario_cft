@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Inventario - Cocina</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50 font-sans text-gray-800">
+    <div class="max-w-5xl mx-auto p-6">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-900">Inventario para el Hotel Londres, a ver si dan pega</h1>
+            <p class="text-gray-600">Control de utensilios, bebidas, porciones y productos a granel</p>
+        </header>
+
+        <!-- Formulario de Registro -->
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-indigo-600">Agregar Nuevo Ítem</h2>
+            <form id="productForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Nombre del Producto</label>
+                    <input type="text" id="nombre" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="Ej. Pechuga de Pollo, Cerveza, Arroz">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Tipo de Inventario</label>
+                    <select id="tipo" onchange="toggleUnidadMedida()"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+                        <option value="unidad">Por Unidad (Enteros)</option>
+                        <option value="granel">A Granel (Decimales)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Cantidad Inicial</label>
+                    <input type="number" step="any" id="cantidad" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
+                        placeholder="Ej. 10 o 1.5">
+                </div>
+                <div id="campoUnidad" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700">Unidad de Medida</label>
+                    <input type="text" id="unidadMedida"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
+                        placeholder="kg, gramos, litros, ml">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Categoría</label>
+                    <!-- Usamos list="listaCategorias" para el autocompletado y permitir valores nuevos -->
+                    <input type="text" id="categoria" list="listaCategorias"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="Ej. Carnes, Bebidas (Escribe una nueva si gustas)">
+                    <datalist id="listaCategorias">
+                        <!-- Las opciones se cargarán dinámicamente con JavaScript -->
+                    </datalist>
+                </div>
+                <div class="md:col-span-3 flex justify-end">
+                    <button type="submit"
+                        class="bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700 transition">Guardar
+                        Producto</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla de Inventario -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Nombre</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Cantidad Actual</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Categoría</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="productTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Dinámico vía JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function toggleUnidadMedida() {
+            const tipo = document.getElementById('tipo').value;
+            const campoUnidad = document.getElementById('campoUnidad');
+            if (tipo === 'granel') {
+                campoUnidad.classList.remove('hidden');
+            } else {
+                campoUnidad.classList.add('hidden');
+                document.getElementById('unidadMedida').value = '';
+            }
+        }
+
+        // Función para cargar las categorías existentes en el autocompletado
+        async function cargarCategorias() {
+            try {
+                const res = await fetch('/api/categorias');
+                const categorias = await res.json();
+                const datalist = document.getElementById('listaCategorias');
+                datalist.innerHTML = '';
+
+                categorias.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat;
+                    datalist.appendChild(option);
+                });
+            } catch (error) {
+                console.error("Error al cargar categorías:", error);
+            }
+        }
+
+        // Modifica ligeramente tu función de carga general para que también actualice las categorías
+        async function cargarInventario() {
+            try {
+                await cargarCategorias(); // Actualiza el autocompletado cada vez que refrescamos
+                const res = await fetch('/api/productos');
+                const productos = await res.json();
+                const tbody = document.getElementById('productTableBody');
+                tbody.innerHTML = '';
+
+                productos.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">${p.nombre}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${p.tipo === 'granel' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
+                ${p.tipo}
+            </span>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">${p.cantidad} ${p.unidadMedida || ''}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${p.categoria || 'General'}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+            <button onclick="ajustarStock('${p._id}', '${p.nombre}')" class="text-indigo-600 hover:text-indigo-900 mr-3">Stock +/-</button>
+            <button onclick="eliminarProducto('${p._id}')" class="text-red-600 hover:text-red-900">Eliminar</button>
+        </td>
+    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error("Error al cargar productos:", error);
+            }
+        }
+
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nuevo = {
+                nombre: document.getElementById('nombre').value,
+                tipo: document.getElementById('tipo').value,
+                cantidad: parseFloat(document.getElementById('cantidad').value),
+                unidadMedida: document.getElementById('unidadMedida').value,
+                categoria: document.getElementById('categoria').value
+            };
+
+            const res = await fetch('/api/productos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(nuevo)
+            });
+
+            if (res.ok) {
+                document.getElementById('productForm').reset();
+                toggleUnidadMedida();
+                cargarInventario();
+            } else {
+                alert("Error al guardar el producto");
+            }
+        });
+
+        async function eliminarProducto(id) {
+            if (confirm('¿Estás seguro de eliminar este ítem?')) {
+                await fetch(`/api/productos/${id}`, { method: 'DELETE' });
+                cargarInventario();
+            }
+        }
+        async function ajustarStock(id, nombre) {
+            const input = prompt(`Ajustar stock para "${nombre}".\nIngresa la cantidad a sumar (ej: 5) o a descontar usando un número negativo (ej: -2):`);
+            if (input === null || input.trim() === "") return;
+
+            const cantidadCambio = parseFloat(input);
+            if (isNaN(cantidadCambio)) {
+                alert("Por favor ingresa un número válido.");
+                return;
+            }
+
+            const res = await fetch(`/api/productos/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cantidadCambio })
+            });
+
+            if (res.ok) {
+                cargarInventario();
+            } else {
+                alert("Error al actualizar el stock");
+            }
+        }
+
+
+        cargarInventario();
+    </script>
+</body>
+
+</html>
