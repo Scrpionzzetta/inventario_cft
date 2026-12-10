@@ -4,206 +4,559 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Inventario - Cocina</title>
+    <title>Control de Inventario - Hotel Londres</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] } } }
+        };
+    </script>
+    <style>
+        input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+        .modal-panel { animation: aparecer .18s ease-out; }
+        @keyframes aparecer { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+        .toast { animation: toastIn .2s ease-out; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    </style>
 </head>
 
-<body class="bg-gray-50 font-sans text-gray-800">
-    <div class="max-w-5xl mx-auto p-6">
-        <header class="mb-8 text-center">
-            <h1 class="text-3xl font-bold text-gray-900">Inventario para el Hotel Londres, a ver si dan pega</h1>
-            <p class="text-gray-600">Control de utensilios, bebidas, porciones y productos a granel</p>
-        </header>
+<body class="bg-gray-900 font-sans text-gray-200 antialiased min-h-screen">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
 
-        <!-- Formulario de Registro -->
-        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
-            <h2 class="text-xl font-semibold mb-4 text-indigo-600">Agregar Nuevo Ítem</h2>
-            <form id="productForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Nombre del Producto</label>
-                    <input type="text" id="nombre" required
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        placeholder="Ej. Pechuga de Pollo, Cerveza, Arroz">
+        <!-- Encabezado -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+            <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-indigo-500/15 ring-1 ring-indigo-500/30 flex items-center justify-center">
+                    <svg class="h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                    </svg>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Tipo de Inventario</label>
-                    <select id="tipo" onchange="toggleUnidadMedida()"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
-                        <option value="unidad">Por Unidad (Enteros)</option>
-                        <option value="granel">A Granel (Decimales)</option>
+                    <h1 class="text-2xl font-bold text-white tracking-tight">Inventario · Hotel Londres</h1>
+                    <p class="text-sm text-gray-400">Utensilios, bebidas, porciones y productos a granel</p>
+                </div>
+            </div>
+            <button id="btnNuevo"
+                class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2.5 rounded-lg shadow-lg shadow-indigo-900/40 transition">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Agregar ítem
+            </button>
+        </header>
+
+        <!-- Tarjetas de resumen -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-gray-800 border border-gray-700/60 rounded-xl p-4">
+                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Total ítems</p>
+                <p id="statTotal" class="mt-1 text-2xl font-bold text-white">0</p>
+            </div>
+            <div class="bg-gray-800 border border-gray-700/60 rounded-xl p-4">
+                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Por unidad</p>
+                <p id="statUnidad" class="mt-1 text-2xl font-bold text-emerald-400">0</p>
+            </div>
+            <div class="bg-gray-800 border border-gray-700/60 rounded-xl p-4">
+                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">A granel</p>
+                <p id="statGranel" class="mt-1 text-2xl font-bold text-amber-400">0</p>
+            </div>
+            <div class="bg-gray-800 border border-gray-700/60 rounded-xl p-4">
+                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Stock bajo / agotado</p>
+                <p id="statBajo" class="mt-1 text-2xl font-bold text-rose-400">0</p>
+            </div>
+        </section>
+
+        <!-- Filtros -->
+        <section class="bg-gray-800 border border-gray-700/60 rounded-xl p-4 mb-4 flex flex-col md:flex-row gap-3 md:items-center">
+            <div class="relative flex-1">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input id="buscador" type="search" placeholder="Buscar por nombre o categoría…"
+                    class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-9 pr-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div class="flex gap-1 bg-gray-900 border border-gray-700 rounded-lg p-1" id="filtroTipo">
+                <button data-tipo="todos" class="filtro-btn px-3 py-1.5 text-sm rounded-md">Todos</button>
+                <button data-tipo="unidad" class="filtro-btn px-3 py-1.5 text-sm rounded-md">Unidad</button>
+                <button data-tipo="granel" class="filtro-btn px-3 py-1.5 text-sm rounded-md">Granel</button>
+            </div>
+            <select id="filtroCategoria"
+                class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Todas las categorías</option>
+            </select>
+        </section>
+
+        <!-- Tabla -->
+        <section class="bg-gray-800 border border-gray-700/60 rounded-xl overflow-hidden shadow-xl shadow-black/20">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-700">
+                    <thead class="bg-gray-800/80">
+                        <tr>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Producto</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Tipo</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Cantidad actual</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Categoría</th>
+                            <th class="px-5 py-3 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody" class="divide-y divide-gray-700/60"></tbody>
+                </table>
+            </div>
+            <div class="px-5 py-3 border-t border-gray-700/60 text-xs text-gray-500" id="pieTabla"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500">
+            <p>&copy; <span id="anioFooter"></span> Muestra de inventario</p>
+            <p>Desarrollado por <span class="font-semibold text-gray-300">Daniel Scarlazzetta</span></p>
+        </footer>
+    </div>
+
+    <!-- ===== Modal: Nuevo producto ===== -->
+    <div id="modalNuevo" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="modal-panel w-full max-w-lg bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-700">
+                <h2 class="text-lg font-semibold text-white">Agregar nuevo ítem</h2>
+                <button data-cerrar="modalNuevo" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <form id="productForm" class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Nombre del producto</label>
+                    <input type="text" id="nombre" required placeholder="Ej. Pechuga de pollo, Cerveza, Arroz"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Tipo de inventario</label>
+                    <select id="tipo"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="unidad">Por unidad (enteros)</option>
+                        <option value="granel">A granel (decimales)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Cantidad Inicial</label>
-                    <input type="number" step="any" id="cantidad" required
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
-                        placeholder="Ej. 10 o 1.5">
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Cantidad inicial</label>
+                    <input type="number" step="1" min="0" id="cantidad" required placeholder="Ej. 10"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
                 </div>
                 <div id="campoUnidad" class="hidden">
-                    <label class="block text-sm font-medium text-gray-700">Unidad de Medida</label>
-                    <input type="text" id="unidadMedida"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
-                        placeholder="kg, gramos, litros, ml">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Categoría</label>
-                    <!-- Usamos list="listaCategorias" para el autocompletado y permitir valores nuevos -->
-                    <input type="text" id="categoria" list="listaCategorias"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-indigo-500 focus:border-indigo-500"
-                        placeholder="Ej. Carnes, Bebidas (Escribe una nueva si gustas)">
-                    <datalist id="listaCategorias">
-                        <!-- Las opciones se cargarán dinámicamente con JavaScript -->
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Unidad de medida</label>
+                    <input type="text" id="unidadMedida" list="listaUnidades" placeholder="kg, g, litros, ml"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <datalist id="listaUnidades">
+                        <option value="kg"></option>
+                        <option value="g"></option>
+                        <option value="litros"></option>
+                        <option value="ml"></option>
                     </datalist>
                 </div>
-                <div class="md:col-span-3 flex justify-end">
-                    <button type="submit"
-                        class="bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700 transition">Guardar
-                        Producto</button>
+                <div id="campoCategoria" class="sm:col-span-2">
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Categoría</label>
+                    <input type="text" id="categoria" list="listaCategorias" placeholder="Ej. Carnes, Bebidas (o escribe una nueva)"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <datalist id="listaCategorias"></datalist>
+                </div>
+                <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+                    <button type="button" data-cerrar="modalNuevo"
+                        class="px-4 py-2 rounded-lg text-gray-300 hover:bg-gray-700 transition">Cancelar</button>
+                    <button type="submit" id="btnGuardar"
+                        class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition disabled:opacity-50">Guardar producto</button>
                 </div>
             </form>
         </div>
+    </div>
 
-        <!-- Tabla de Inventario -->
-        <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-100">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Nombre</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo
-                        </th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Cantidad Actual</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Categoría</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="productTableBody" class="bg-white divide-y divide-gray-200">
-                    <!-- Dinámico vía JS -->
-                </tbody>
-            </table>
+    <!-- ===== Modal: Ajustar stock ===== -->
+    <div id="modalStock" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="modal-panel w-full max-w-md bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-700">
+                <div>
+                    <h2 class="text-lg font-semibold text-white">Ajustar stock</h2>
+                    <p id="stockNombre" class="text-sm text-gray-400"></p>
+                </div>
+                <button data-cerrar="modalStock" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <form id="stockForm" class="px-6 py-5 space-y-5">
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-gray-900 rounded-lg p-3 border border-gray-700">
+                        <p class="text-xs text-gray-400 uppercase tracking-wider">Actual</p>
+                        <p id="stockActual" class="text-xl font-bold text-white mt-1"></p>
+                    </div>
+                    <div class="bg-gray-900 rounded-lg p-3 border border-gray-700">
+                        <p class="text-xs text-gray-400 uppercase tracking-wider">Quedará en</p>
+                        <p id="stockNuevo" class="text-xl font-bold mt-1"></p>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Cantidad a sumar o descontar</label>
+                    <div class="flex items-stretch gap-2">
+                        <div id="botonesMenos" class="flex gap-1"></div>
+                        <input type="number" id="stockCambio" step="any"
+                            class="flex-1 min-w-0 text-center bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-lg font-semibold text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div id="botonesMas" class="flex gap-1"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Usa números negativos para descontar (ej: -2).</p>
+                    <p id="stockError" class="text-xs text-rose-400 mt-1 hidden">El stock no puede quedar negativo.</p>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" data-cerrar="modalStock"
+                        class="px-4 py-2 rounded-lg text-gray-300 hover:bg-gray-700 transition">Cancelar</button>
+                    <button type="submit" id="btnStock"
+                        class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition disabled:opacity-40 disabled:cursor-not-allowed">Aplicar</button>
+                </div>
+            </form>
         </div>
     </div>
 
+    <!-- ===== Modal: Confirmar eliminación ===== -->
+    <div id="modalEliminar" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="modal-panel w-full max-w-sm bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 text-center">
+            <div class="mx-auto h-12 w-12 rounded-full bg-rose-500/15 ring-1 ring-rose-500/30 flex items-center justify-center mb-4">
+                <svg class="h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+            </div>
+            <h2 class="text-lg font-semibold text-white">¿Eliminar este ítem?</h2>
+            <p class="text-sm text-gray-400 mt-1">Se eliminará <span id="eliminarNombre" class="font-semibold text-gray-200"></span>. Esta acción no se puede deshacer.</p>
+            <div class="flex justify-center gap-2 mt-6">
+                <button data-cerrar="modalEliminar"
+                    class="px-4 py-2 rounded-lg text-gray-300 hover:bg-gray-700 transition">Cancelar</button>
+                <button id="btnConfirmarEliminar"
+                    class="px-5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium transition">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor de notificaciones -->
+    <div id="toasts" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
     <script>
-        function toggleUnidadMedida() {
-            const tipo = document.getElementById('tipo').value;
-            const campoUnidad = document.getElementById('campoUnidad');
-            if (tipo === 'granel') {
-                campoUnidad.classList.remove('hidden');
-            } else {
-                campoUnidad.classList.add('hidden');
-                document.getElementById('unidadMedida').value = '';
-            }
+        // ===== Configuración =====
+        const UMBRAL_BAJO = { unidad: 5, granel: 1 }; // por debajo de esto se marca "Bajo"
+
+        // ===== Estado =====
+        let productos = [];
+        let filtroTipo = 'todos';
+        let productoStock = null;
+        let idEliminar = null;
+
+        const $ = (id) => document.getElementById(id);
+
+        // Evita inyección de HTML con nombres como <script> o comillas
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const fmt = (n) => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 3 });
+
+        // ===== Modales =====
+        function abrirModal(id) {
+            const m = $(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function cerrarModal(id) {
+            const m = $(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => cerrarModal(b.dataset.cerrar)));
+        document.querySelectorAll('#modalNuevo, #modalStock, #modalEliminar').forEach(m =>
+            m.addEventListener('mousedown', (e) => { if (e.target === m) cerrarModal(m.id); }));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') ['modalNuevo', 'modalStock', 'modalEliminar'].forEach(cerrarModal);
+        });
+
+        // ===== Notificaciones =====
+        function toast(mensaje, tipo = 'ok') {
+            const colores = tipo === 'ok'
+                ? 'bg-emerald-600/95 ring-emerald-400/30'
+                : 'bg-rose-600/95 ring-rose-400/30';
+            const el = document.createElement('div');
+            el.className = `toast ${colores} ring-1 text-white text-sm font-medium px-4 py-3 rounded-lg shadow-xl`;
+            el.textContent = mensaje;
+            $('toasts').appendChild(el);
+            setTimeout(() => {
+                el.style.transition = 'opacity .3s';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
         }
 
-        // Función para cargar las categorías existentes en el autocompletado
+        // ===== Utilidades de stock =====
+        function estadoStock(p) {
+            const c = Number(p.cantidad);
+            if (c <= 0) return { texto: 'Agotado', clase: 'bg-rose-500/15 text-rose-300 ring-rose-500/30' };
+            if (c < (UMBRAL_BAJO[p.tipo] ?? 5)) return { texto: 'Bajo', clase: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' };
+            return null;
+        }
+
+        // ===== Formulario nuevo producto =====
+        function toggleUnidadMedida() {
+            const granel = $('tipo').value === 'granel';
+            $('campoUnidad').classList.toggle('hidden', !granel);
+            $('campoCategoria').classList.toggle('sm:col-span-2', !granel);
+            $('cantidad').step = granel ? 'any' : '1';
+            $('cantidad').placeholder = granel ? 'Ej. 1.5' : 'Ej. 10';
+            if (!granel) $('unidadMedida').value = '';
+        }
+        $('tipo').addEventListener('change', toggleUnidadMedida);
+
+        $('btnNuevo').addEventListener('click', () => {
+            abrirModal('modalNuevo');
+            setTimeout(() => $('nombre').focus(), 50);
+        });
+
+        $('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nuevo = {
+                nombre: $('nombre').value.trim(),
+                tipo: $('tipo').value,
+                cantidad: parseFloat($('cantidad').value),
+                unidadMedida: $('unidadMedida').value.trim(),
+                categoria: $('categoria').value.trim()
+            };
+
+            $('btnGuardar').disabled = true;
+            try {
+                const res = await fetch('/api/productos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(nuevo)
+                });
+                if (!res.ok) throw new Error();
+                $('productForm').reset();
+                toggleUnidadMedida();
+                cerrarModal('modalNuevo');
+                toast(`"${nuevo.nombre}" agregado al inventario`);
+                cargarInventario();
+            } catch {
+                toast('Error al guardar el producto', 'error');
+            } finally {
+                $('btnGuardar').disabled = false;
+            }
+        });
+
+        // ===== Ajuste de stock =====
+        function abrirStock(p) {
+            productoStock = p;
+            const granel = p.tipo === 'granel';
+            const unidad = p.unidadMedida || '';
+            $('stockNombre').textContent = p.nombre;
+            $('stockActual').textContent = `${fmt(p.cantidad)} ${unidad}`;
+            $('stockCambio').value = '';
+            $('stockCambio').step = granel ? 'any' : '1';
+
+            const pasos = granel ? [0.5, 1] : [1, 5];
+            const btn = (v) => `<button type="button" data-paso="${v}"
+                class="px-2.5 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-700 text-sm font-medium ${v < 0 ? 'text-rose-300' : 'text-emerald-300'}">${v > 0 ? '+' : ''}${fmt(v)}</button>`;
+            $('botonesMenos').innerHTML = pasos.slice().reverse().map(v => btn(-v)).join('');
+            $('botonesMas').innerHTML = pasos.map(v => btn(v)).join('');
+
+            actualizarPreview();
+            abrirModal('modalStock');
+            setTimeout(() => $('stockCambio').focus(), 50);
+        }
+
+        function actualizarPreview() {
+            const p = productoStock;
+            if (!p) return;
+            const cambio = parseFloat($('stockCambio').value) || 0;
+            const nuevo = Math.round((Number(p.cantidad) + cambio) * 1000) / 1000;
+            const negativo = nuevo < 0;
+            $('stockNuevo').textContent = `${fmt(nuevo)} ${p.unidadMedida || ''}`;
+            $('stockNuevo').className = `text-xl font-bold mt-1 ${negativo ? 'text-rose-400' : cambio > 0 ? 'text-emerald-400' : cambio < 0 ? 'text-amber-400' : 'text-white'}`;
+            $('stockError').classList.toggle('hidden', !negativo);
+            $('btnStock').disabled = negativo || cambio === 0;
+        }
+
+        $('stockCambio').addEventListener('input', actualizarPreview);
+        $('modalStock').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-paso]');
+            if (!b) return;
+            const actual = parseFloat($('stockCambio').value) || 0;
+            $('stockCambio').value = Math.round((actual + parseFloat(b.dataset.paso)) * 1000) / 1000;
+            actualizarPreview();
+        });
+
+        $('stockForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cantidadCambio = parseFloat($('stockCambio').value);
+            if (isNaN(cantidadCambio) || cantidadCambio === 0) return;
+
+            $('btnStock').disabled = true;
+            try {
+                const res = await fetch(`/api/productos/${productoStock._id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cantidadCambio })
+                });
+                if (!res.ok) throw new Error();
+                cerrarModal('modalStock');
+                toast(`Stock de "${productoStock.nombre}" actualizado`);
+                cargarInventario();
+            } catch {
+                toast('Error al actualizar el stock', 'error');
+                $('btnStock').disabled = false;
+            }
+        });
+
+        // ===== Eliminar =====
+        function abrirEliminar(p) {
+            idEliminar = p._id;
+            $('eliminarNombre').textContent = p.nombre;
+            abrirModal('modalEliminar');
+        }
+
+        $('btnConfirmarEliminar').addEventListener('click', async () => {
+            try {
+                const res = await fetch(`/api/productos/${idEliminar}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error();
+                cerrarModal('modalEliminar');
+                toast('Ítem eliminado');
+                cargarInventario();
+            } catch {
+                toast('Error al eliminar el ítem', 'error');
+            }
+        });
+
+        // ===== Acciones de la tabla (delegación de eventos) =====
+        $('productTableBody').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-accion]');
+            if (!b) return;
+            const p = productos.find(x => x._id === b.dataset.id);
+            if (!p) return;
+            if (b.dataset.accion === 'stock') abrirStock(p);
+            if (b.dataset.accion === 'eliminar') abrirEliminar(p);
+        });
+
+        // ===== Filtros =====
+        function pintarFiltroTipo() {
+            document.querySelectorAll('.filtro-btn').forEach(b => {
+                const activo = b.dataset.tipo === filtroTipo;
+                b.className = `filtro-btn px-3 py-1.5 text-sm rounded-md transition ${activo ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'}`;
+            });
+        }
+        $('filtroTipo').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-tipo]');
+            if (!b) return;
+            filtroTipo = b.dataset.tipo;
+            pintarFiltroTipo();
+            renderTabla();
+        });
+        $('buscador').addEventListener('input', renderTabla);
+        $('filtroCategoria').addEventListener('change', renderTabla);
+
+        // ===== Carga de datos =====
         async function cargarCategorias() {
             try {
                 const res = await fetch('/api/categorias');
                 const categorias = await res.json();
-                const datalist = document.getElementById('listaCategorias');
-                datalist.innerHTML = '';
+                $('listaCategorias').innerHTML = categorias.map(c => `<option value="${esc(c)}"></option>`).join('');
 
-                categorias.forEach(cat => {
-                    const option = document.createElement('option');
-                    option.value = cat;
-                    datalist.appendChild(option);
-                });
+                const sel = $('filtroCategoria');
+                const actual = sel.value;
+                sel.innerHTML = '<option value="">Todas las categorías</option>' +
+                    categorias.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+                sel.value = categorias.includes(actual) ? actual : '';
             } catch (error) {
-                console.error("Error al cargar categorías:", error);
+                console.error('Error al cargar categorías:', error);
             }
         }
 
-        // Modifica ligeramente tu función de carga general para que también actualice las categorías
         async function cargarInventario() {
             try {
-                await cargarCategorias(); // Actualiza el autocompletado cada vez que refrescamos
+                await cargarCategorias();
                 const res = await fetch('/api/productos');
-                const productos = await res.json();
-                const tbody = document.getElementById('productTableBody');
-                tbody.innerHTML = '';
-
-                productos.forEach(p => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">${p.nombre}</td>
-        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${p.tipo === 'granel' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
-                ${p.tipo}
-            </span>
-        </td>
-        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">${p.cantidad} ${p.unidadMedida || ''}</td>
-        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${p.categoria || 'General'}</td>
-        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-            <button onclick="ajustarStock('${p._id}', '${p.nombre}')" class="text-indigo-600 hover:text-indigo-900 mr-3">Stock +/-</button>
-            <button onclick="eliminarProducto('${p._id}')" class="text-red-600 hover:text-red-900">Eliminar</button>
-        </td>
-    `;
-                    tbody.appendChild(tr);
-                });
+                productos = await res.json();
+                renderStats();
+                renderTabla();
             } catch (error) {
-                console.error("Error al cargar productos:", error);
+                console.error('Error al cargar productos:', error);
+                $('productTableBody').innerHTML = `
+                    <tr><td colspan="5" class="px-5 py-12 text-center text-rose-400 text-sm">
+                        No se pudo conectar con el servidor.
+                    </td></tr>`;
             }
         }
 
-        document.getElementById('productForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const nuevo = {
-                nombre: document.getElementById('nombre').value,
-                tipo: document.getElementById('tipo').value,
-                cantidad: parseFloat(document.getElementById('cantidad').value),
-                unidadMedida: document.getElementById('unidadMedida').value,
-                categoria: document.getElementById('categoria').value
-            };
-
-            const res = await fetch('/api/productos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(nuevo)
-            });
-
-            if (res.ok) {
-                document.getElementById('productForm').reset();
-                toggleUnidadMedida();
-                cargarInventario();
-            } else {
-                alert("Error al guardar el producto");
-            }
-        });
-
-        async function eliminarProducto(id) {
-            if (confirm('¿Estás seguro de eliminar este ítem?')) {
-                await fetch(`/api/productos/${id}`, { method: 'DELETE' });
-                cargarInventario();
-            }
+        // ===== Render =====
+        function renderStats() {
+            $('statTotal').textContent = productos.length;
+            $('statUnidad').textContent = productos.filter(p => p.tipo === 'unidad').length;
+            $('statGranel').textContent = productos.filter(p => p.tipo === 'granel').length;
+            $('statBajo').textContent = productos.filter(p => estadoStock(p)).length;
         }
-        async function ajustarStock(id, nombre) {
-            const input = prompt(`Ajustar stock para "${nombre}".\nIngresa la cantidad a sumar (ej: 5) o a descontar usando un número negativo (ej: -2):`);
-            if (input === null || input.trim() === "") return;
 
-            const cantidadCambio = parseFloat(input);
-            if (isNaN(cantidadCambio)) {
-                alert("Por favor ingresa un número válido.");
+        function renderTabla() {
+            const q = $('buscador').value.trim().toLowerCase();
+            const cat = $('filtroCategoria').value;
+
+            const lista = productos.filter(p =>
+                (filtroTipo === 'todos' || p.tipo === filtroTipo) &&
+                (!cat || (p.categoria || 'General') === cat) &&
+                (!q || p.nombre.toLowerCase().includes(q) || (p.categoria || '').toLowerCase().includes(q))
+            );
+
+            const tbody = $('productTableBody');
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="5" class="px-5 py-14 text-center">
+                        <p class="text-gray-400 font-medium">${productos.length ? 'Sin resultados para este filtro' : 'Aún no hay productos'}</p>
+                        <p class="text-gray-500 text-sm mt-1">${productos.length ? 'Prueba con otra búsqueda.' : 'Usa "Agregar ítem" para comenzar.'}</p>
+                    </td></tr>`;
+                $('pieTabla').textContent = '';
                 return;
             }
 
-            const res = await fetch(`/api/productos/${id}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cantidadCambio })
-            });
+            tbody.innerHTML = lista.map(p => {
+                const granel = p.tipo === 'granel';
+                const estado = estadoStock(p);
+                const inicial = esc((p.nombre || '?').charAt(0).toUpperCase());
+                return `
+                <tr class="hover:bg-gray-700/30 transition">
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <div class="flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-lg flex items-center justify-center text-sm font-bold ${granel ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'}">${inicial}</div>
+                            <span class="font-medium text-gray-100">${esc(p.nombre)}</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full ring-1 ${granel ? 'bg-amber-500/10 text-amber-300 ring-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30'}">
+                            ${granel ? 'Granel' : 'Unidad'}
+                        </span>
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <span class="text-base font-bold ${estado ? (Number(p.cantidad) <= 0 ? 'text-rose-300' : 'text-amber-300') : 'text-white'}">${fmt(p.cantidad)}</span>
+                            <span class="text-sm text-gray-400">${esc(p.unidadMedida || (granel ? '' : 'u.'))}</span>
+                            ${estado ? `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ring-1 ${estado.clase}">${estado.texto}</span>` : ''}
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <span class="text-sm text-gray-300 bg-gray-700/50 px-2.5 py-1 rounded-md">${esc(p.categoria || 'General')}</span>
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                        <div class="inline-flex gap-1">
+                            <button data-accion="stock" data-id="${esc(p._id)}" title="Ajustar stock"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-indigo-300 hover:bg-indigo-500/15 transition">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
+                                Stock
+                            </button>
+                            <button data-accion="eliminar" data-id="${esc(p._id)}" title="Eliminar"
+                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-rose-300 hover:bg-rose-500/15 transition">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
 
-            if (res.ok) {
-                cargarInventario();
-            } else {
-                alert("Error al actualizar el stock");
-            }
+            $('pieTabla').textContent = `Mostrando ${lista.length} de ${productos.length} ítems`;
         }
 
-
+        // ===== Inicio =====
+        $('anioFooter').textContent = new Date().getFullYear();
+        pintarFiltroTipo();
+        toggleUnidadMedida();
         cargarInventario();
     </script>
 </body>
